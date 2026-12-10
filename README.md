@@ -30,5 +30,3 @@ npm start
    LABELGRID_API_TOKEN=seu_bearer_token_aqui
    ```
 3. Reinicie o servidor (`npm start`). As rotas de validação, distribuição e status passam a consumir a LabelGrid automaticamente.
-"# SonoraHub" 
-"# SonoraHub" 
