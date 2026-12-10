@@ -1,0 +1,19 @@
+{
+  "name": "sonorahub-backend",
+  "version": "1.0.0",
+  "description": "API REST integrada para Upload de Músicas, Registro de Fonograma (ISRC/Splits) e Distribuição em Streaming",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "cap:sync": "npx cap sync"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "helmet": "^7.1.0",
+    "multer": "^1.4.5-lts.1",
+    "sqlite3": "^5.1.7",
+    "uuid": "^10.0.0"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "appId": "br.com.sonorahub.app",
+  "appName": "SonoraHub",
+  "webDir": "public",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#090B10"
+    }
+  }
+}
