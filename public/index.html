@@ -553,9 +553,16 @@
         </div>
       </div>
 
-      <div class="hidden sm:flex items-center justify-end gap-2 w-1/3">
-        <i data-lucide="volume-2" class="w-4 h-4 text-slate-400"></i>
-        <input id="player-volume" type="range" min="0" max="1" step="0.05" value="0.7" class="w-24 accent-emerald-500" aria-label="Volume" />
+      <div class="flex items-center justify-end gap-2.5 sm:w-1/3 shrink-0">
+        <button id="player-video-switch-btn" type="button" title="Alternar para videoclipe" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-violet-500/20 text-violet-200 border border-violet-500/40 hover:bg-violet-500/30 transition whitespace-nowrap">
+          <i data-lucide="clapperboard" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Alternar para vídeo</span>
+          <span class="md:hidden">Clipe</span>
+        </button>
+        <div class="hidden sm:flex items-center gap-2">
+          <i data-lucide="volume-2" class="w-4 h-4 text-slate-400"></i>
+          <input id="player-volume" type="range" min="0" max="1" step="0.05" value="0.7" class="w-24 accent-emerald-500" aria-label="Volume" />
+        </div>
       </div>
     </footer>
   </div>
@@ -664,6 +671,139 @@
         <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition">Salvar Alterações</button>
       </div>
     </form>
+  </div>
+
+  <!-- Modal: Spotify-style Video Theater Player -->
+  <div id="video-theater-modal" class="hidden fixed inset-0 z-50 bg-[#06080D]/95 backdrop-blur-2xl flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-6xl max-h-[94vh] flex flex-col rounded-2xl border border-white/10 bg-[#0D1017]/95 shadow-2xl overflow-hidden">
+      <!-- Top Bar -->
+      <div class="px-4 sm:px-6 py-3.5 border-b border-white/10 flex items-center justify-between gap-3 bg-[#10141E]">
+        <div class="flex items-center gap-3 min-w-0">
+          <img id="theater-cover-thumb" src="" alt="Capa" class="w-10 h-10 rounded-lg object-cover border border-white/10 shrink-0" />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="theater-title" class="text-sm sm:text-base font-bold text-white truncate">Videoclipe</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/30">Videoclipe</span>
+              <span id="theater-isrc-badge" class="hidden sm:inline-block px-2 py-0.5 rounded-md text-[10px] font-mono bg-white/5 text-slate-300 border border-white/10"></span>
+            </div>
+            <p id="theater-artist" class="text-xs text-slate-400 truncate"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="theater-switch-audio-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 transition">
+            <i data-lucide="music" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span class="hidden sm:inline">Alternar para áudio</span>
+            <span class="sm:hidden">Áudio</span>
+          </button>
+          <button id="theater-pip-btn" type="button" title="Picture-in-Picture" class="hidden sm:inline-flex p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition">
+            <i data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
+          </button>
+          <button id="theater-fullscreen-btn" type="button" title="Tela cheia" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+          </button>
+          <button id="close-theater-btn" type="button" title="Fechar player" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Responsive Grid -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5 items-start">
+        <!-- 16:9 Widescreen Video Stage -->
+        <div id="theater-stage" class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl group select-none">
+          <video id="theater-video-el" class="w-full h-full object-contain bg-black" playsinline preload="metadata"></video>
+          <canvas id="theater-canvas-el" class="hidden w-full h-full"></canvas>
+
+          <!-- Buffering / Notice Pill -->
+          <div id="theater-status-pill" class="hidden absolute top-3 left-3 px-3 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/15 text-[11px] font-medium text-slate-200 flex items-center gap-2 pointer-events-none">
+            <span class="w-2 h-2 rounded-full bg-violet-400 animate-pulse"></span>
+            <span id="theater-status-text">Carregando videoclipe...</span>
+          </div>
+
+          <!-- Center Play/Pause Overlay -->
+          <button id="theater-center-play" type="button" class="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity">
+            <span class="w-16 h-16 rounded-full bg-white/90 text-slate-950 flex items-center justify-center shadow-2xl hover:scale-105 transition">
+              <i id="theater-center-icon" data-lucide="play" class="w-7 h-7 fill-current"></i>
+            </span>
+          </button>
+
+          <!-- Bottom Gradient Control Bar -->
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-4 pt-8 pb-3 flex flex-col gap-2">
+            <div class="flex items-center gap-2.5 text-[11px] font-mono text-slate-300">
+              <span id="theater-current-time" class="w-10 text-right">0:00</span>
+              <input id="theater-seek" type="range" min="0" max="100" step="0.1" value="0" class="seek-slider flex-1" aria-label="Progresso do videoclipe" />
+              <span id="theater-duration" class="w-10">0:00</span>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <button id="theater-play-btn" type="button" class="w-9 h-9 rounded-full bg-white text-slate-950 flex items-center justify-center hover:scale-105 transition">
+                  <i id="theater-play-icon" data-lucide="play" class="w-4 h-4 fill-current"></i>
+                </button>
+                <button id="theater-rewind-btn" type="button" title="Voltar 10s" class="text-slate-300 hover:text-white transition">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+                <button id="theater-forward-btn" type="button" title="Avançar 10s" class="text-slate-300 hover:text-white transition">
+                  <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="theater-mute-btn" type="button" class="text-slate-300 hover:text-white transition">
+                  <i id="theater-mute-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+                <input id="theater-volume" type="range" min="0" max="1" step="0.05" value="0.8" class="w-20 sm:w-24 accent-violet-500" aria-label="Volume do vídeo" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spotify "Now Playing View" Credits Sidebar -->
+        <aside class="glass-card rounded-2xl p-4 space-y-4 border border-white/10">
+          <div class="flex items-center gap-3">
+            <img id="theater-side-cover" src="" alt="Capa" class="w-14 h-14 rounded-xl object-cover border border-white/10 shrink-0" />
+            <div class="min-w-0">
+              <p id="theater-side-title" class="text-sm font-bold text-white truncate"></p>
+              <p id="theater-side-artist" class="text-xs text-slate-400 truncate"></p>
+              <p id="theater-side-genre" class="text-[11px] text-emerald-400 mt-0.5 truncate"></p>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 space-y-2 text-xs">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Ficha Técnica do Clipe</p>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">ISRC Vídeo:</span>
+              <span id="theater-side-visrc" class="font-mono text-violet-300 text-right">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">ISRC Áudio:</span>
+              <span id="theater-side-aisrc" class="font-mono text-cyan-300 text-right">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">Resolução:</span>
+              <span id="theater-side-res" class="text-white text-right">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">Direção / Prod.:</span>
+              <span id="theater-side-dir" class="text-white text-right truncate max-w-[170px]">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">Editora:</span>
+              <span id="theater-side-pub" class="text-white text-right truncate max-w-[170px]">—</span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <button id="theater-cert-btn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition inline-flex items-center justify-center gap-1.5">
+              <i data-lucide="file-badge" class="w-3.5 h-3.5"></i>
+              <span>Certificado</span>
+            </button>
+            <button id="theater-edit-btn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-white/5 text-slate-200 border border-white/10 hover:bg-white/10 transition inline-flex items-center justify-center gap-1.5">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              <span>Editar</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
   </div>
 
   <!-- Modal: Confirm Delete -->
@@ -787,6 +927,7 @@
       },
       uploadedVideo: {
         file: null,
+        objectUrl: null,
         filename: "",
         size: 0,
         durationSec: 0,
@@ -809,7 +950,15 @@
         audioCtx: null,
         oscNodes: [],
         gainNode: null,
-        usingRealAudio: false
+        usingRealAudio: false,
+        mode: "audio",
+        videoTrackId: null,
+        videoIsPlaying: false,
+        videoProgress: 0,
+        videoDuration: 30,
+        usingRealVideo: false,
+        videoRafId: null,
+        videoIntervalId: null
       },
       modalCertificateData: null,
       editingTrackId: null,
@@ -909,7 +1058,14 @@
         try {
           const serializable = [track, ...state.tracks].map((t) => ({
             ...t,
-            audio_url: t.audio_url && t.audio_url.startsWith("blob:") ? null : t.audio_url
+            audio_url: t.audio_url && t.audio_url.startsWith("blob:") ? null : t.audio_url,
+            phonogram: t.phonogram ? {
+              ...t.phonogram,
+              video: t.phonogram.video ? {
+                ...t.phonogram.video,
+                video_url: t.phonogram.video.video_url && t.phonogram.video.video_url.startsWith("blob:") ? null : t.phonogram.video.video_url
+              } : null
+            } : null
           }));
           localStorage.setItem(localKeyForUser(state.user?.email), JSON.stringify(serializable));
         } catch (_) {}
@@ -936,7 +1092,14 @@
         try {
           const serializable = state.tracks.map((t) => ({
             ...t,
-            audio_url: t.audio_url && t.audio_url.startsWith("blob:") ? null : t.audio_url
+            audio_url: t.audio_url && t.audio_url.startsWith("blob:") ? null : t.audio_url,
+            phonogram: t.phonogram ? {
+              ...t.phonogram,
+              video: t.phonogram.video ? {
+                ...t.phonogram.video,
+                video_url: t.phonogram.video.video_url && t.phonogram.video.video_url.startsWith("blob:") ? null : t.phonogram.video.video_url
+              } : null
+            } : null
           }));
           localStorage.setItem(localKeyForUser(state.user?.email), JSON.stringify(serializable));
         } catch (_) {}
@@ -957,7 +1120,14 @@
         try {
           const serializable = state.tracks.map((t) => ({
             ...t,
-            audio_url: t.audio_url && t.audio_url.startsWith("blob:") ? null : t.audio_url
+            audio_url: t.audio_url && t.audio_url.startsWith("blob:") ? null : t.audio_url,
+            phonogram: t.phonogram ? {
+              ...t.phonogram,
+              video: t.phonogram.video ? {
+                ...t.phonogram.video,
+                video_url: t.phonogram.video.video_url && t.phonogram.video.video_url.startsWith("blob:") ? null : t.phonogram.video.video_url
+              } : null
+            } : null
           }));
           localStorage.setItem(localKeyForUser(state.user?.email), JSON.stringify(serializable));
         } catch (_) {}
@@ -1124,12 +1294,10 @@
         v.onloadedmetadata = () => {
           const durationSec = isFinite(v.duration) ? Math.round(v.duration) : 0;
           const resolution = v.videoWidth && v.videoHeight ? `${v.videoWidth}x${v.videoHeight}` : "HD";
-          URL.revokeObjectURL(url);
-          resolve({ durationSec, resolution });
+          resolve({ durationSec, resolution, url });
         };
         v.onerror = () => {
-          URL.revokeObjectURL(url);
-          resolve({ durationSec: 0, resolution: "MP4" });
+          resolve({ durationSec: 0, resolution: "MP4", url });
         };
       });
     }
@@ -1293,8 +1461,12 @@
                 </button>
                 <button data-play-id="${t.id}" class="play-track-btn text-xs font-medium text-slate-300 hover:text-white inline-flex items-center gap-1">
                   <i data-lucide="${isPlayingThis ? "pause" : "play"}" class="w-3.5 h-3.5"></i>
-                  <span>${isPlayingThis ? "Pausar" : "Ouvir"}</span>
+                  <span>${isPlayingThis ? "Pausar" : (t.release_type === "video" ? "Assistir" : "Ouvir")}</span>
                 </button>
+                ${hasVideo ? `<button data-video-id="${t.id}" class="open-video-btn text-xs font-semibold text-violet-300 hover:text-violet-200 inline-flex items-center gap-1">
+                  <i data-lucide="clapperboard" class="w-3.5 h-3.5"></i>
+                  <span>Clipe</span>
+                </button>` : ""}
               </div>
               <div class="flex items-center gap-1">
                 <button data-edit-id="${t.id}" title="Editar faixa, clipe e fonograma" class="edit-track-btn p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-white/10 transition">
@@ -1617,6 +1789,10 @@
     function togglePlayTrack(trackId) {
       const track = state.tracks.find((t) => t.id === trackId);
       if (!track) return;
+      if (track.release_type === "video") {
+        openVideoTheater(trackId);
+        return;
+      }
       const isSameTrack = state.player.trackId === trackId;
 
       if (isSameTrack && state.player.isPlaying) {
@@ -1635,6 +1811,8 @@
         document.getElementById("player-cover").src = track.cover_url || PRESET_COVERS[0];
         document.getElementById("player-title").textContent = track.title;
         document.getElementById("player-artist").textContent = `${track.artist} • ${track.phonogram?.isrc || "Sem ISRC"}`;
+        const hasVid = Boolean(track.phonogram?.video?.has_video || track.release_type === "audio_video" || track.release_type === "video");
+        document.getElementById("player-video-switch-btn").classList.toggle("hidden", !hasVid);
 
         state.player.audioEl.pause();
         stopSynth();
@@ -1713,6 +1891,281 @@
       btn.innerHTML = `<i data-lucide="${state.player.isPlaying ? "pause" : "play"}" class="w-4 h-4 fill-current"></i>`;
       lucide.createIcons();
     }
+
+    // =========================================================================
+    // SPOTIFY-STYLE VIDEO THEATER PLAYER
+    // =========================================================================
+    function syncTheaterUI() {
+      const dur = Math.max(1, state.player.videoDuration || 30);
+      const cur = Math.min(dur, Math.max(0, state.player.videoProgress));
+      document.getElementById("theater-current-time").textContent = formatTime(cur);
+      document.getElementById("theater-duration").textContent = formatTime(dur);
+      const pct = (cur / dur) * 100;
+      const seek = document.getElementById("theater-seek");
+      seek.value = pct;
+      seek.style.background = `linear-gradient(to right, #8B5CF6 ${pct}%, #1E293B ${pct}%)`;
+
+      const iconName = state.player.videoIsPlaying ? "pause" : "play";
+      document.getElementById("theater-play-btn").innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 fill-current"></i>`;
+      document.getElementById("theater-center-play").innerHTML = `<span class="w-16 h-16 rounded-full bg-white/90 text-slate-950 flex items-center justify-center shadow-2xl hover:scale-105 transition"><i data-lucide="${iconName}" class="w-7 h-7 fill-current"></i></span>`;
+      lucide.createIcons();
+    }
+
+    function stopTheaterCanvasLoop() {
+      if (state.player.videoRafId) {
+        cancelAnimationFrame(state.player.videoRafId);
+        state.player.videoRafId = null;
+      }
+      clearInterval(state.player.videoIntervalId);
+      state.player.videoIntervalId = null;
+    }
+
+    function startTheaterCanvasVisualizer(track) {
+      stopTheaterCanvasLoop();
+      const canvas = document.getElementById("theater-canvas-el");
+      const ctx = canvas.getContext("2d");
+      canvas.width = 960;
+      canvas.height = 540;
+
+      const coverImg = new Image();
+      coverImg.crossOrigin = "anonymous";
+      coverImg.src = track.cover_url || PRESET_COVERS[0];
+
+      let phase = 0;
+      const renderFrame = () => {
+        if (!document.getElementById("video-theater-modal").classList.contains("hidden") && !state.player.usingRealVideo) {
+          phase += state.player.videoIsPlaying ? 0.035 : 0.005;
+          const w = canvas.width;
+          const h = canvas.height;
+
+          const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, w * 0.7);
+          grad.addColorStop(0, "#1E1B4B");
+          grad.addColorStop(0.5, "#0B1120");
+          grad.addColorStop(1, "#05070B");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+
+          for (let r = 0; r < 3; r++) {
+            const radius = 120 + r * 55 + Math.sin(phase + r) * 14;
+            ctx.beginPath();
+            ctx.arc(w / 2, h / 2 - 18, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = r % 2 === 0 ? "rgba(139, 92, 246, 0.22)" : "rgba(16, 185, 129, 0.18)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
+          const boxSize = 188 + Math.sin(phase * 0.8) * 6;
+          const cx = (w - boxSize) / 2;
+          const cy = (h - boxSize) / 2 - 22;
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(cx, cy, boxSize, boxSize, 20);
+          ctx.clip();
+          if (coverImg.complete && coverImg.naturalWidth > 0) {
+            ctx.drawImage(coverImg, cx, cy, boxSize, boxSize);
+          } else {
+            ctx.fillStyle = "#1E293B";
+            ctx.fillRect(cx, cy, boxSize, boxSize);
+          }
+          ctx.restore();
+
+          const barCount = 44;
+          const barWidth = 8;
+          const gap = 6;
+          const startX = (w - barCount * (barWidth + gap)) / 2;
+          for (let i = 0; i < barCount; i++) {
+            const amp = state.player.videoIsPlaying
+              ? (0.28 + 0.72 * Math.abs(Math.sin(phase * 2.2 + i * 0.45) * Math.cos(phase * 1.3 - i * 0.2)))
+              : 0.12;
+            const bh = 10 + amp * 58;
+            const bx = startX + i * (barWidth + gap);
+            const by = h - 76 - bh;
+            const barGrad = ctx.createLinearGradient(0, by, 0, by + bh);
+            barGrad.addColorStop(0, "#10B981");
+            barGrad.addColorStop(1, "#8B5CF6");
+            ctx.fillStyle = barGrad;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, barWidth, bh, 4);
+            ctx.fill();
+          }
+
+          state.player.videoRafId = requestAnimationFrame(renderFrame);
+        }
+      };
+      state.player.videoRafId = requestAnimationFrame(renderFrame);
+    }
+
+    function pauseVideoTheater() {
+      const vEl = document.getElementById("theater-video-el");
+      state.player.videoIsPlaying = false;
+      if (state.player.usingRealVideo) {
+        state.player.videoProgress = vEl.currentTime || state.player.videoProgress;
+        vEl.pause();
+      } else {
+        if (state.player.usingRealAudio) state.player.audioEl.pause();
+        stopSynth();
+      }
+      clearInterval(state.player.videoIntervalId);
+      state.player.videoIntervalId = null;
+      syncTheaterUI();
+    }
+
+    function playVideoTheater() {
+      const track = state.tracks.find((t) => t.id === state.player.videoTrackId);
+      if (!track) return;
+      const vEl = document.getElementById("theater-video-el");
+      state.player.videoIsPlaying = true;
+      clearInterval(state.player.videoIntervalId);
+
+      if (state.player.usingRealVideo) {
+        vEl.volume = Number(document.getElementById("theater-volume").value);
+        vEl.play().catch(() => {});
+      } else {
+        if (track.audio_url) {
+          state.player.usingRealAudio = true;
+          state.player.audioEl.src = track.audio_url;
+          state.player.audioEl.currentTime = state.player.videoProgress;
+          state.player.audioEl.volume = Number(document.getElementById("theater-volume").value);
+          state.player.audioEl.play().catch(() => startSynthForTrack(track));
+        } else {
+          startSynthForTrack(track);
+        }
+      }
+
+      state.player.videoIntervalId = setInterval(() => {
+        if (!state.player.videoIsPlaying) return;
+        if (state.player.usingRealVideo) {
+          state.player.videoProgress = vEl.currentTime;
+          if (isFinite(vEl.duration) && vEl.duration > 0) {
+            state.player.videoDuration = vEl.duration;
+          }
+        } else {
+          if (state.player.usingRealAudio && !state.player.audioEl.paused) {
+            state.player.videoProgress = state.player.audioEl.currentTime;
+          } else {
+            state.player.videoProgress += 0.25;
+          }
+        }
+        if (state.player.videoProgress >= state.player.videoDuration) {
+          state.player.videoProgress = state.player.videoDuration;
+          pauseVideoTheater();
+          return;
+        }
+        syncTheaterUI();
+      }, 250);
+
+      syncTheaterUI();
+    }
+
+    function openVideoTheater(trackId) {
+      const track = state.tracks.find((t) => t.id === trackId);
+      if (!track) return;
+
+      const resumeAt = (state.player.trackId === trackId) ? state.player.progress : 0;
+      if (state.player.isPlaying) pausePlayer();
+
+      state.player.videoTrackId = trackId;
+      state.player.trackId = trackId;
+      state.player.videoProgress = resumeAt;
+      state.player.videoDuration = Math.max(1, track.duration_sec || 30);
+
+      const vid = track.phonogram?.video || {};
+      const videoUrl = vid.video_url || null;
+      const vEl = document.getElementById("theater-video-el");
+      const cEl = document.getElementById("theater-canvas-el");
+      const statusPill = document.getElementById("theater-status-pill");
+      const statusText = document.getElementById("theater-status-text");
+
+      document.getElementById("theater-cover-thumb").src = track.cover_url || PRESET_COVERS[0];
+      document.getElementById("theater-side-cover").src = track.cover_url || PRESET_COVERS[0];
+      document.getElementById("theater-title").textContent = track.title;
+      document.getElementById("theater-side-title").textContent = track.title;
+      document.getElementById("theater-artist").textContent = track.artist;
+      document.getElementById("theater-side-artist").textContent = track.artist;
+      document.getElementById("theater-side-genre").textContent = track.genre || "Música";
+
+      const isrcBadge = document.getElementById("theater-isrc-badge");
+      if (vid.video_isrc) {
+        isrcBadge.textContent = vid.video_isrc;
+        isrcBadge.classList.remove("hidden");
+      } else {
+        isrcBadge.classList.add("hidden");
+      }
+
+      document.getElementById("theater-side-visrc").textContent = vid.video_isrc || "—";
+      document.getElementById("theater-side-aisrc").textContent = track.phonogram?.isrc || "—";
+      document.getElementById("theater-side-res").textContent = vid.resolution || "1080p";
+      document.getElementById("theater-side-dir").textContent = vid.director || "Produção Independente";
+      document.getElementById("theater-side-pub").textContent = track.phonogram?.publishing?.publisher_name || "Independente";
+
+      document.getElementById("player-cover").src = track.cover_url || PRESET_COVERS[0];
+      document.getElementById("player-title").textContent = track.title;
+      document.getElementById("player-artist").textContent = `${track.artist} • ${track.phonogram?.isrc || "Sem ISRC"}`;
+      document.getElementById("player-video-switch-btn").classList.toggle("hidden", track.release_type === "video");
+      document.getElementById("theater-switch-audio-btn").classList.toggle("hidden", track.release_type === "video");
+
+      document.getElementById("video-theater-modal").classList.remove("hidden");
+
+      if (videoUrl) {
+        state.player.usingRealVideo = true;
+        vEl.classList.remove("hidden");
+        cEl.classList.add("hidden");
+        statusPill.classList.remove("hidden");
+        statusText.textContent = "Carregando videoclipe...";
+        vEl.src = videoUrl;
+        vEl.onloadedmetadata = () => {
+          statusPill.classList.add("hidden");
+          if (isFinite(vEl.duration) && vEl.duration > 0) {
+            state.player.videoDuration = vEl.duration;
+          }
+          if (resumeAt > 0 && resumeAt < state.player.videoDuration) {
+            vEl.currentTime = resumeAt;
+          }
+          playVideoTheater();
+        };
+        vEl.onerror = () => {
+          statusText.textContent = "Formato não suportado no navegador — exibindo Canvas";
+          state.player.usingRealVideo = false;
+          vEl.classList.add("hidden");
+          cEl.classList.remove("hidden");
+          startTheaterCanvasVisualizer(track);
+          playVideoTheater();
+        };
+      } else {
+        state.player.usingRealVideo = false;
+        vEl.removeAttribute("src");
+        vEl.classList.add("hidden");
+        cEl.classList.remove("hidden");
+        statusPill.classList.remove("hidden");
+        statusText.textContent = "Modo Canvas Visual (clipe demonstrativo)";
+        startTheaterCanvasVisualizer(track);
+        playVideoTheater();
+      }
+
+      syncTheaterUI();
+    }
+
+    function closeVideoTheater(switchToAudio = false) {
+      const trackId = state.player.videoTrackId;
+      const resumeAt = state.player.videoProgress;
+      const wasPlaying = state.player.videoIsPlaying;
+      pauseVideoTheater();
+      stopTheaterCanvasLoop();
+      document.getElementById("video-theater-modal").classList.add("hidden");
+
+      if (switchToAudio && trackId) {
+        const track = state.tracks.find((t) => t.id === trackId);
+        if (track && track.release_type !== "video") {
+          state.player.trackId = null;
+          togglePlayTrack(trackId);
+          state.player.progress = resumeAt;
+          if (state.player.usingRealAudio) state.player.audioEl.currentTime = resumeAt;
+          if (!wasPlaying) pausePlayer();
+          syncPlayerUI();
+        }
+      }
+    }
+
 
     document.addEventListener("DOMContentLoaded", () => {
       // Auth Tabs & Form
@@ -1838,6 +2291,9 @@
         const playBtn = e.target.closest(".play-track-btn");
         if (playBtn) togglePlayTrack(playBtn.dataset.playId);
 
+        const videoBtn = e.target.closest(".open-video-btn");
+        if (videoBtn) openVideoTheater(videoBtn.dataset.videoId);
+
         const certBtn = e.target.closest(".open-cert-btn");
         if (certBtn) openCertificateModal(certBtn.dataset.certId);
 
@@ -1890,6 +2346,92 @@
         const vol = Number(e.target.value);
         state.player.audioEl.volume = vol;
         if (state.player.gainNode) state.player.gainNode.gain.value = vol * 0.08;
+      });
+
+      // Spotify-style Video Theater Controls
+      document.getElementById("player-video-switch-btn").addEventListener("click", () => {
+        if (state.player.trackId) openVideoTheater(state.player.trackId);
+      });
+      document.getElementById("close-theater-btn").addEventListener("click", () => closeVideoTheater(false));
+      document.getElementById("theater-switch-audio-btn").addEventListener("click", () => closeVideoTheater(true));
+
+      const toggleTheaterPlay = () => {
+        if (state.player.videoIsPlaying) pauseVideoTheater();
+        else playVideoTheater();
+      };
+      document.getElementById("theater-play-btn").addEventListener("click", toggleTheaterPlay);
+      document.getElementById("theater-center-play").addEventListener("click", toggleTheaterPlay);
+
+      document.getElementById("theater-seek").addEventListener("input", (e) => {
+        const dur = Math.max(1, state.player.videoDuration || 30);
+        const target = (Number(e.target.value) / 100) * dur;
+        state.player.videoProgress = target;
+        if (state.player.usingRealVideo) {
+          document.getElementById("theater-video-el").currentTime = target;
+        } else if (state.player.usingRealAudio) {
+          state.player.audioEl.currentTime = target;
+        }
+        syncTheaterUI();
+      });
+
+      document.getElementById("theater-rewind-btn").addEventListener("click", () => {
+        const target = Math.max(0, state.player.videoProgress - 10);
+        state.player.videoProgress = target;
+        if (state.player.usingRealVideo) document.getElementById("theater-video-el").currentTime = target;
+        else if (state.player.usingRealAudio) state.player.audioEl.currentTime = target;
+        syncTheaterUI();
+      });
+
+      document.getElementById("theater-forward-btn").addEventListener("click", () => {
+        const dur = Math.max(1, state.player.videoDuration || 30);
+        const target = Math.min(dur, state.player.videoProgress + 10);
+        state.player.videoProgress = target;
+        if (state.player.usingRealVideo) document.getElementById("theater-video-el").currentTime = target;
+        else if (state.player.usingRealAudio) state.player.audioEl.currentTime = target;
+        syncTheaterUI();
+      });
+
+      document.getElementById("theater-volume").addEventListener("input", (e) => {
+        const vol = Number(e.target.value);
+        document.getElementById("theater-video-el").volume = vol;
+        state.player.audioEl.volume = vol;
+        if (state.player.gainNode) state.player.gainNode.gain.value = vol * 0.08;
+      });
+
+      document.getElementById("theater-mute-btn").addEventListener("click", () => {
+        const vEl = document.getElementById("theater-video-el");
+        const muted = !(vEl.muted);
+        vEl.muted = muted;
+        state.player.audioEl.muted = muted;
+        document.getElementById("theater-mute-btn").innerHTML = `<i data-lucide="${muted ? "volume-x" : "volume-2"}" class="w-4 h-4"></i>`;
+        lucide.createIcons();
+      });
+
+      document.getElementById("theater-fullscreen-btn").addEventListener("click", () => {
+        const stage = document.getElementById("theater-stage");
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+      });
+
+      document.getElementById("theater-pip-btn").addEventListener("click", () => {
+        const vEl = document.getElementById("theater-video-el");
+        if (state.player.usingRealVideo && document.pictureInPictureEnabled && vEl.requestPictureInPicture) {
+          vEl.requestPictureInPicture().catch(() => {});
+        } else {
+          showToast("Picture-in-Picture disponível para arquivos de vídeo reais.", "info");
+        }
+      });
+
+      document.getElementById("theater-cert-btn").addEventListener("click", () => {
+        const tid = state.player.videoTrackId;
+        closeVideoTheater(false);
+        if (tid) openCertificateModal(tid);
+      });
+
+      document.getElementById("theater-edit-btn").addEventListener("click", () => {
+        const tid = state.player.videoTrackId;
+        closeVideoTheater(false);
+        if (tid) openEditModal(tid);
       });
 
       // Audio Upload
@@ -1947,6 +2489,7 @@
         const meta = await readVideoMetadata(file);
         state.uploadedVideo = {
           file,
+          objectUrl: meta.url,
           filename: file.name,
           size: file.size,
           durationSec: meta.durationSec || 0,
@@ -1963,6 +2506,7 @@
         const sha = await computeSha256(fakeBytes.buffer);
         state.uploadedVideo = {
           file: null,
+          objectUrl: null,
           filename: "clipe_oficial_1080p.mp4",
           size: 145000000,
           durationSec: 192,
@@ -2121,6 +2665,7 @@
                 has_video: true,
                 video_isrc: videoIsrc,
                 video_filename: state.uploadedVideo.filename,
+                video_url: state.uploadedVideo.objectUrl || null,
                 resolution: state.uploadedVideo.resolution,
                 director,
                 video_sha256: state.uploadedVideo.sha256
